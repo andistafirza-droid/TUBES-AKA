@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Binary Search Data Cuaca: Iteratif vs Rekursif</title>
+<meta name="claude:search" content="Aplikasi web untuk membandingkan running time Binary Search iteratif dan rekursif pada data cuaca harian (suhu atau curah hujan) yang sudah diurutkan. Pengguna memilih algoritma, ukuran input, dan skenario, lalu melihat tabel dan grafik waktu. Mirip alat benchmark algoritma untuk tugas analisis kompleksitas.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+:root{--bg:#eaf0f4;--panel:#f8fafb;--ink:#13222d;--mute:#52656f;--line:#c6d2d9;--it:#0b7a85;--re:#6b4bc4;--field:#ffffff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1a22;--panel:#15252f;--ink:#e4edf2;--mute:#93a8b3;--line:#2b4250;--it:#43c3cf;--re:#a58dff;--field:#0e1a22;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1a22;--panel:#15252f;--ink:#e4edf2;--mute:#93a8b3;--line:#2b4250;--it:#43c3cf;--re:#a58dff;--field:#0e1a22;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:24px 16px 48px}
+h1{font:700 clamp(1.5rem,4vw,2.2rem)/1.15 Sora,system-ui,sans-serif;margin:0 0 6px}
+h2{font:700 1.05rem Sora,system-ui,sans-serif;margin:0 0 12px}
+.sub{color:var(--mute);margin:0 0 22px;max-width:62ch}
+.grid{display:grid;grid-template-columns:300px 1fr;gap:16px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+label,.lbl{display:block;font-weight:700;margin:14px 0 6px;font-size:.95rem}
+label:first-child,.lbl:first-child{margin-top:0}
+input[type=text],select{width:100%;padding:9px 10px;background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:6px;font:inherit}
+.opt{display:flex;gap:8px;align-items:center;margin:4px 0;font-weight:400}
+.opt input{accent-color:var(--it)}
+.hint{color:var(--mute);font-size:.85rem;margin:5px 0 0}
+button{margin-top:18px;width:100%;padding:11px;border:0;border-radius:6px;background:var(--it);color:#04161a;font:700 1rem Sora,system-ui,sans-serif;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid var(--re);outline-offset:2px}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:480px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:700;font-size:.9rem}
+.c-it{color:var(--it);font-weight:700}.c-re{color:var(--re);font-weight:700}
+canvas{width:100%;height:340px;display:block}
+.status{color:var(--mute);min-height:1.5em;margin:0 0 10px}
+.note p{margin:0 0 8px;max-width:75ch}
+</style>
+</head>
+<body>
+<main>
+<h1>Binary Search pada Data Cuaca Harian</h1>
+<p class="sub">Bandingkan running time Binary Search iteratif dan rekursif pada data suhu atau curah hujan harian yang sudah diurutkan.</p>
+<div class="grid">
+<section class="card" aria-label="Pengaturan">
+<h2>Pengaturan</h2>
+<span class="lbl">Algoritma</span>
+<label class="opt"><input type="radio" name="alg" value="iter"> Iteratif</label>
+<label class="opt"><input type="radio" name="alg" value="rec"> Rekursif</label>
+<label class="opt"><input type="radio" name="alg" value="both" checked> Keduanya</label>
+<label for="sizes">Ukuran input (jumlah hari data)</label>
+<input type="text" id="sizes" value="1, 10, 100, 500, 1000, 5000, 10000, 50000, 100000, 500000, 1000000">
+<p class="hint">Pisahkan dengan koma. Maksimum 5.000.000.</p>
+<label for="field">Data diurutkan berdasarkan</label>
+<select id="field"><option value="suhu">Suhu harian (°C)</option><option value="hujan">Curah hujan harian (mm)</option></select>
+<label for="scen">Skenario pencarian</label>
+<select id="scen"><option value="best">Terbaik (data di tengah)</option><option value="avg" selected>Rata-rata (data acak yang ada)</option><option value="worst">Terburuk (data tidak ditemukan)</option></select>
+<button id="run">Jalankan pengujian</button>
+</section>
+<div>
+<section class="card" aria-label="Tabel hasil">
+<h2>Tabel running time</h2>
+<p class="status" id="status" role="status">Atur pengaturan lalu klik Jalankan pengujian.</p>
+<div class="wrap"><table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table></div>
+</section>
+<section class="card" aria-label="Grafik">
+<h2>Grafik running time (µs per pencarian)</h2>
+<canvas id="chart" role="img" aria-label="Grafik running time iteratif dan rekursif terhadap ukuran input"></canvas>
+</section>
+<section class="card note">
+<h2>Kelas kompleksitas</h2>
+<p><b>Iteratif:</b> waktu Θ(log n) pada kasus terburuk dan rata-rata, Θ(1) pada kasus terbaik; ruang tambahan O(1).</p>
+<p><b>Rekursif:</b> waktu sama, yaitu Θ(log n), karena T(n) = T(n/2) + Θ(1); ruang tambahan O(log n) untuk tumpukan pemanggilan. Kedalaman hanya sekitar log₂ n (sekitar 20 untuk 1 juta data), jadi tidak ada risiko stack overflow.</p>
+<p>Waktu diukur dengan <code>performance.now()</code> sebagai rata-rata ratusan ribu pencarian (nilai terbaik dari 3 percobaan), karena satu pencarian terlalu cepat untuk diukur sendiri.</p>
+</section>
+</div>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function iter(a,t){let lo=0,hi=a.length-1;while(lo<=hi){const m=(lo+hi)>>>1;if(a[m]===t)return m;if(a[m]<t)lo=m+1;else hi=m-1}return -1}
+function rec(a,t,lo,hi){if(lo>hi)return -1;const m=(lo+hi)>>>1;if(a[m]===t)return m;return a[m]<t?rec(a,t,m+1,hi):rec(a,t,lo,m-1)}
+function steps(a,t){let lo=0,hi=a.length-1,s=0;while(lo<=hi){s++;const m=(lo+hi)>>>1;if(a[m]===t)break;if(a[m]<t)lo=m+1;else hi=m-1}return s}
+function makeData(n,f){const a=new Float64Array(n);for(let i=0;i<n;i++){a[i]=f==='suhu'?Math.round((22+Math.random()*13)*10)/10:Math.round(Math.max(0,-Math.log(1-Math.random())*8)*10)/10}a.sort();return a}
+function makeTargets(a,k,s){const t=new Float64Array(k),n=a.length;for(let i=0;i<k;i++){const j=s==='best'?(n-1)>>>1:Math.floor(Math.random()*n);t[i]=s==='worst'?a[j]+0.05:a[j]}return t}
+function bench(fn,a,t,R){let sink=0,best=Infinity;for(const x of t)sink+=fn(a,x);for(let r=0;r<3;r++){const s=performance.now();for(let k=0;k<R;k++)for(let i=0;i<t.length;i++)sink+=fn(a,t[i]);best=Math.min(best,performance.now()-s)}window.__s=sink;return best/(R*t.length)*1000}
+const fIter=(a,t)=>iter(a,t),fRec=(a,t)=>rec(a,t,0,a.length-1);
+let data=null;
+const fmt=v=>v<0.001?v.toFixed(4):v<1?v.toFixed(3):v.toFixed(2);
+function parseSizes(){const v=[...new Set($('sizes').value.split(/[\s,;]+/).map(Number).filter(x=>Number.isInteger(x)&&x>=1))].sort((a,b)=>a-b);return v}
+async function run(){
+  const sizes=parseSizes(),alg=document.querySelector('input[name=alg]:checked').value;
+  if(!sizes.length){$('status').textContent='Masukkan minimal satu ukuran input berupa bilangan bulat positif.';return}
+  if(sizes[sizes.length-1]>5e6){$('status').textContent='Ukuran input terlalu besar. Maksimum 5.000.000.';return}
+  const f=$('field').value,sc=$('scen').value,K=20000,R=10,useI=alg!=='rec',useR=alg!=='iter';
+  $('run').disabled=true;data={sizes,rows:[],useI,useR};
+  $('thead').innerHTML='<th>n</th><th>Langkah rata-rata</th>'+(useI?'<th class="c-it">Iteratif (µs)</th>':'')+(useR?'<th class="c-re">Rekursif (µs)</th>':'')+(useI&&useR?'<th>Rasio rek/iter</th>':'');
+  $('tbody').innerHTML='';
+  for(const n of sizes){
+    $('status').textContent='Menguji n = '+n.toLocaleString('id-ID')+' ...';
+    await new Promise(r=>setTimeout(r,20));
+    const a=makeData(n,f),t=makeTargets(a,K,sc);
+    let st=0;for(let i=0;i<2000;i++)st+=steps(a,t[i]);st/=2000;
+    const ti=useI?bench(fIter,a,t,R):null,tr=useR?bench(fRec,a,t,R):null;
+    data.rows.push({n,ti,tr});
+    $('tbody').insertAdjacentHTML('beforeend','<tr><td>'+n.toLocaleString('id-ID')+'</td><td>'+st.toFixed(2)+'</td>'+(useI?'<td>'+fmt(ti)+'</td>':'')+(useR?'<td>'+fmt(tr)+'</td>':'')+(useI&&useR?'<td>'+(tr/ti).toFixed(2)+'×</td>':'')+'</tr>');
+    draw();
+  }
+  $('status').textContent='Selesai: '+sizes.length+' ukuran input diuji, skenario '+$('scen').selectedOptions[0].text.toLowerCase()+'.';
+  $('run').disabled=false;
+}
+function draw(){
+  const c=$('chart'),dpr=window.devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;
+  c.width=W*dpr;c.height=H*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,W,H);
+  if(!data||!data.rows.length){return}
+  const cs=getComputedStyle(document.documentElement),col=v=>cs.getPropertyValue(v).trim();
+  const L=58,Rr=16,T=28,B=44,pw=W-L-Rr,ph=H-T-B,rows=data.rows;
+  let mx=0;rows.forEach(r=>{if(r.ti)mx=Math.max(mx,r.ti);if(r.tr)mx=Math.max(mx,r.tr)});mx*=1.1;
+  const X=i=>L+(rows.length===1?pw/2:i*pw/(rows.length-1)),Y=v=>T+ph-v/mx*ph;
+  g.font='12px "Atkinson Hyperlegible",sans-serif';g.fillStyle=col('--mute');g.strokeStyle=col('--line');g.lineWidth=1;
+  for(let k=0;k<=4;k++){const v=mx*k/4,y=Y(v);g.beginPath();g.moveTo(L,y);g.lineTo(W-Rr,y);g.stroke();g.textAlign='right';g.fillText(fmt(v),L-6,y+4)}
+  g.textAlign='center';const every=Math.ceil(rows.length/(W<500?4:9));
+  rows.forEach((r,i)=>{if(i%every===0||i===rows.length-1)g.fillText(r.n>=1000?(r.n/1000)+'k':r.n,X(i),H-B+18)});
+  g.fillText('ukuran input n (hari data)',L+pw/2,H-8);
+  const line=(key,color)=>{g.strokeStyle=color;g.fillStyle=color;g.lineWidth=2.5;g.beginPath();rows.forEach((r,i)=>i?g.lineTo(X(i),Y(r[key])):g.moveTo(X(i),Y(r[key])));g.stroke();rows.forEach((r,i)=>{g.beginPath();g.arc(X(i),Y(r[key]),3.5,0,7);g.fill()})};
+  let lx=L;
+  if(data.useI){line('ti',col('--it'));g.fillStyle=col('--it');g.textAlign='left';g.fillRect(lx,8,14,4);g.fillText('Iteratif',lx+20,13);lx+=90}
+  if(data.useR){line('tr',col('--re'));g.fillStyle=col('--re');g.textAlign='left';g.fillRect(lx,8,14,4);g.fillText('Rekursif',lx+20,13)}
+}
+$('run').addEventListener('click',run);
+addEventListener('resize',draw);
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',draw);
+</script>
+</body>
+</html>
